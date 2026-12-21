@@ -6,15 +6,20 @@ Mappa interattiva dei ristoranti e attività che usano prodotti italiani autenti
 
 ## Funzionalità del mockup
 
-- Mappa con pin personalizzati
+- **Mappa navigabile** (pan, zoom, pin cliccabili) con Leaflet + OpenStreetMap
 - Scheda dettaglio ristorante (foto, indirizzo, telefono, orari, menù, badge consorti/marche, lingue)
-- Filtri per tipo di cucina, lingue, prodotti certificati
+- Filtri aggiornati:
+  - Tipo di menù (Menù di carne, Menù di pesce, Menù vegetariano, ecc.)
+  - Lingue parlate
+  - Prodotti certificati (Parmigiano Reggiano, Barilla, Mutti, Cirio, Pasta fresca, Vino DOP, Vino IGP, Mozzarella italiana, Mozzarella di bufala, ecc.)
 - Pulsanti: Indicazioni, Chiama, Chat, Prenota
 - Selettore lingua in alto a destra
 
 ## Come visualizzare
 
-Apri `index.html` in un browser oppure usa GitHub Pages se abilitato.
+1. Clona il repository e apri `index.html` in un browser (consigliato per interattività completa)
+2. Oppure visualizza il file raw: https://raw.githubusercontent.com/TheBestJob/veroitaliano/main/index.html
+3. Per un link pubblico stabile, abilita GitHub Pages dalle impostazioni del repository (Settings → Pages → Branch: main)
 
 ## Prossimi passi
 
