@@ -82,7 +82,7 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 .lang-menu { position: absolute; top: 60px; right: 16px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); display: none; z-index: 1002; }
 .lang-menu.open { display: block; }
 .lang-menu button { display: block; width: 100%; padding: 12px 20px; border: none; background: none; text-align: left; cursor: pointer; }
-.lang-menu button:hover { background: #f5f5f5; }
+.lang-menu button.active { background: #e8f5e9; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -99,9 +99,9 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 </div>
 
 <div class="lang-menu" id="langMenu">
-  <button onclick="setLang('it')">🇮🇹 Italiano</button>
-  <button onclick="setLang('en')">🇬🇧 English</button>
-  <button onclick="setLang('pl')">🇵🇱 Polski</button>
+  <button type="button" data-lang="it" onclick="setLang('it')">Italiano</button>
+  <button type="button" data-lang="en" onclick="setLang('en')">English</button>
+  <button type="button" data-lang="pl" onclick="setLang('pl')">Polski</button>
 </div>
 
 <div class="app">
@@ -229,7 +229,9 @@ const translations = {
 };
 
 const browserLang = (navigator.language || "it").slice(0, 2).toLowerCase();
-let currentLang = translations[browserLang] ? browserLang : "it";
+let savedLang = "";
+try { savedLang = localStorage.getItem("vi-lang") || ""; } catch (e) {}
+let currentLang = translations[savedLang] ? savedLang : (translations[browserLang] ? browserLang : "it");
 let map, markers = [];
 let currentRestaurant = null;
 let query = "";
@@ -333,14 +335,19 @@ function clearSelection() {
 }
 function toggleList() { document.getElementById("sidebar").classList.toggle("open"); }
 function setLang(lang) {
+  if (!translations[lang]) return;
   currentLang = lang;
+  try { localStorage.setItem("vi-lang", lang); } catch (e) {}
   document.documentElement.lang = lang;
-  document.getElementById("currentLang").textContent = lang.toUpperCase();
   document.getElementById("langMenu").classList.remove("open");
   updateUI();
 }
 function toggleLangMenu() { document.getElementById("langMenu").classList.toggle("open"); }
 function updateUI() {
+  document.getElementById("currentLang").textContent = currentLang.toUpperCase();
+  document.querySelectorAll("#langMenu button").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-lang") === currentLang);
+  });
   document.getElementById("search").placeholder = t("search");
   document.getElementById("filterBtnText").textContent = t("filters");
   document.getElementById("listBtnText").textContent = t("list");
