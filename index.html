@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VeroItaliano - Mappa dei ristoranti italiani autentici in Polonia</title>
+<title>VeroItaliano - Authentic Italian Restaurants in Poland</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>
@@ -11,18 +11,19 @@
 body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 100vh; overflow: hidden; background: #f8f4ef; }
 #map { height: 100vh; width: 100%; }
 .header { position: absolute; top: 0; left: 0; right: 0; z-index: 1000; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
-.logo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #CE2B37; }
+.logo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #CE2B37; background: #CE2B37; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
 .header h1 { font-size: 1.4rem; color: #009246; font-weight: 700; }
 .header h1 span { color: #CE2B37; }
 .search-bar { flex: 1; display: flex; background: white; border-radius: 24px; border: 1px solid #ddd; overflow: hidden; }
 .search-bar input { flex: 1; border: none; padding: 10px 16px; font-size: 15px; outline: none; }
-.filter-btn { background: #CE2B37; color: white; border: none; padding: 10px 18px; border-radius: 24px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.filter-btn, .lang-btn { background: #CE2B37; color: white; border: none; padding: 10px 16px; border-radius: 24px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.lang-btn { background: #009246; }
 .bottom-sheet { position: absolute; bottom: 0; left: 0; right: 0; z-index: 1001; background: white; border-radius: 20px 20px 0 0; box-shadow: 0 -4px 30px rgba(0,0,0,0.15); transform: translateY(100%); transition: transform 0.3s ease; max-height: 85vh; overflow-y: auto; }
 .bottom-sheet.open { transform: translateY(0); }
 .sheet-handle { width: 40px; height: 5px; background: #ddd; border-radius: 3px; margin: 10px auto; }
 .sheet-content { padding: 0 20px 30px; }
 .photos { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin: 0 -20px; padding-left: 20px; }
-.photos img { height: 140px; width: 200px; object-fit: cover; border-radius: 12px; flex-shrink: 0; }
+.photos img { height: 140px; width: 200px; object-fit: cover; border-radius: 12px; flex-shrink: 0; background: #eee; }
 .restaurant-name { font-size: 1.6rem; font-weight: 700; color: #1a1a1a; margin: 8px 0 4px; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .badge { background: #e8f5e9; color: #1b5e20; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
@@ -47,16 +48,26 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 .apply-btn { width: 100%; background: #009246; color: white; border: none; padding: 14px; border-radius: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 10px; }
 .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 20px; border-radius: 24px; z-index: 3000; display: none; }
 .toast.show { display: block; }
+.lang-menu { position: absolute; top: 60px; right: 16px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); display: none; z-index: 1002; }
+.lang-menu.open { display: block; }
+.lang-menu button { display: block; width: 100%; padding: 12px 20px; border: none; background: none; text-align: left; cursor: pointer; }
+.lang-menu button:hover { background: #f5f5f5; }
 </style>
 </head>
 <body>
 <div class="header">
-  <img src="https://via.placeholder.com/44?text=VI" alt="Logo" class="logo">
+  <div class="logo">VI</div>
   <h1>Vero<span>Italiano</span></h1>
   <div class="search-bar">
-    <input type="text" id="search" placeholder="Cerca ristorante, città o piatto...">
+    <input type="text" id="search" placeholder="">
   </div>
-  <button class="filter-btn" onclick="openFilters()"><i class="fas fa-sliders-h"></i> Filtri</button>
+  <button class="filter-btn" onclick="openFilters()"><i class="fas fa-sliders-h"></i> <span id="filterBtnText">Filtri</span></button>
+  <button class="lang-btn" onclick="toggleLangMenu()"><i class="fas fa-globe"></i> <span id="currentLang">IT</span></button>
+</div>
+<div class="lang-menu" id="langMenu">
+  <button onclick="setLang('it')">🇮🇹 Italiano</button>
+  <button onclick="setLang('en')">🇬🇧 English</button>
+  <button onclick="setLang('pl')">🇵🇱 Polski</button>
 </div>
 <div id="map"></div>
 <div class="bottom-sheet" id="bottomSheet">
@@ -65,48 +76,33 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 </div>
 <div class="modal" id="filterModal">
   <div class="modal-content">
-    <h2>Filtri</h2>
+    <h2 id="filterTitle">Filtri</h2>
     <div class="filter-group">
-      <h3>Tipo di cucina</h3>
-      <div class="filter-options">
-        <input type="checkbox" id="c-carne"><label for="c-carne">Carne</label>
-        <input type="checkbox" id="c-pesce"><label for="c-pesce">Pesce</label>
-        <input type="checkbox" id="c-veg"><label for="c-veg">Vegetariano</label>
-        <input type="checkbox" id="c-vegan"><label for="c-vegan">Vegano</label>
-        <input type="checkbox" id="c-pizza"><label for="c-pizza">Pizza</label>
-        <input type="checkbox" id="c-lactose"><label for="c-lactose">Lactose free</label>
-        <input type="checkbox" id="c-completo"><label for="c-completo">Menù completo</label>
-        <input type="checkbox" id="c-turistico"><label for="c-turistico">Menù turistico</label>
-      </div>
+      <h3 id="cuisineTitle">Tipo di cucina</h3>
+      <div class="filter-options" id="cuisineFilters"></div>
     </div>
     <div class="filter-group">
-      <h3>Lingue parlate</h3>
-      <div class="filter-options">
-        <input type="checkbox" id="l-pl"><label for="l-pl">Polacco</label>
-        <input type="checkbox" id="l-en"><label for="l-en">Inglese</label>
-        <input type="checkbox" id="l-it"><label for="l-it">Italiano</label>
-        <input type="checkbox" id="l-fr"><label for="l-fr">Francese</label>
-        <input type="checkbox" id="l-es"><label for="l-es">Spagnolo</label>
-        <input type="checkbox" id="l-de"><label for="l-de">Tedesco</label>
-        <input type="checkbox" id="l-ua"><label for="l-ua">Ucraino</label>
-      </div>
+      <h3 id="langTitle">Lingue parlate</h3>
+      <div class="filter-options" id="langFilters"></div>
     </div>
     <div class="filter-group">
-      <h3>Prodotti certificati / Consorzi</h3>
-      <div class="filter-options">
-        <input type="checkbox" id="b-parmigiano"><label for="b-parmigiano">Parmigiano Reggiano</label>
-        <input type="checkbox" id="b-barilla"><label for="b-barilla">Barilla</label>
-        <input type="checkbox" id="b-mutti"><label for="b-mutti">Mutti</label>
-        <input type="checkbox" id="b-cirio"><label for="b-cirio">Cirio</label>
-        <input type="checkbox" id="b-prosciutto"><label for="b-prosciutto">Prosciutto di Parma</label>
-      </div>
+      <h3 id="brandTitle">Prodotti certificati / Consorzi</h3>
+      <div class="filter-options" id="brandFilters"></div>
     </div>
-    <button class="apply-btn" onclick="applyFilters()">Applica filtri</button>
+    <button class="apply-btn" id="applyBtn" onclick="applyFilters()">Applica filtri</button>
   </div>
 </div>
 <div class="toast" id="toast"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+const translations = {
+  it: { search: "Cerca ristorante, città o piatto...", filters: "Filtri", filterTitle: "Filtri", cuisineTitle: "Tipo di cucina", langTitle: "Lingue parlate", brandTitle: "Prodotti certificati / Consorzi", apply: "Applica filtri", directions: "Indicazioni", call: "Chiama", chat: "Chat", reserve: "Prenota", toastDirections: "Apertura indicazioni stradali...", toastCall: "Chiamata a ", toastChat: "Apertura chat con ", toastReserve: "Apertura prenotazione per ", toastFilters: "Filtri applicati (demo)", cuisine: { carne: "Carne", pesce: "Pesce", vegetariano: "Vegetariano", vegano: "Vegano", pizza: "Pizza", lactose: "Lactose free", completo: "Menù completo", turistico: "Menù turistico" }, langs: { pl: "Polacco", en: "Inglese", it: "Italiano", fr: "Francese", es: "Spagnolo", de: "Tedesco", ua: "Ucraino" }, brands: { parmigiano: "Parmigiano Reggiano", barilla: "Barilla", mutti: "Mutti", cirio: "Cirio", prosciutto: "Prosciutto di Parma" } },
+  en: { search: "Search restaurant, city or dish...", filters: "Filters", filterTitle: "Filters", cuisineTitle: "Type of cuisine", langTitle: "Languages spoken", brandTitle: "Certified products / Consortia", apply: "Apply filters", directions: "Directions", call: "Call", chat: "Chat", reserve: "Book", toastDirections: "Opening directions...", toastCall: "Calling ", toastChat: "Opening chat with ", toastReserve: "Opening reservation for ", toastFilters: "Filters applied (demo)", cuisine: { carne: "Meat", pesce: "Fish", vegetariano: "Vegetarian", vegano: "Vegan", pizza: "Pizza", lactose: "Lactose free", completo: "Full menu", turistico: "Tourist menu" }, langs: { pl: "Polish", en: "English", it: "Italian", fr: "French", es: "Spanish", de: "German", ua: "Ukrainian" }, brands: { parmigiano: "Parmigiano Reggiano", barilla: "Barilla", mutti: "Mutti", cirio: "Cirio", prosciutto: "Prosciutto di Parma" } },
+  pl: { search: "Szukaj restauracji, miasta lub dania...", filters: "Filtry", filterTitle: "Filtry", cuisineTitle: "Rodzaj kuchni", langTitle: "Języki", brandTitle: "Produkty certyfikowane / Konsorcja", apply: "Zastosuj filtry", directions: "Dojazd", call: "Zadzwoń", chat: "Czat", reserve: "Rezerwuj", toastDirections: "Otwieranie wskazówek...", toastCall: "Dzwonienie do ", toastChat: "Otwieranie czatu z ", toastReserve: "Otwieranie rezerwacji dla ", toastFilters: "Filtry zastosowane (demo)", cuisine: { carne: "Mięso", pesce: "Ryby", vegetariano: "Wegetariańskie", vegano: "Wegańskie", pizza: "Pizza", lactose: "Bez laktozy", completo: "Menu pełne", turistico: "Menu turystyczne" }, langs: { pl: "Polski", en: "Angielski", it: "Włoski", fr: "Francuski", es: "Hiszpański", de: "Niemiecki", ua: "Ukraiński" }, brands: { parmigiano: "Parmigiano Reggiano", barilla: "Barilla", mutti: "Mutti", cirio: "Cirio", prosciutto: "Prosciutto di Parma" } }
+};
+let currentLang = 'it';
+let map, markers = [];
+let currentRestaurant = null;
 const restaurants = [
   {id:1,name:"Nolio",city:"Kraków",address:"Krakowska 27, 31-062 Kraków",lat:50.04926,lng:19.94294,phone:"+48 12 346 24 49",hours:"Mar-Mer 16-22, Gio-Ven 16-23, Sab-Dom 13-23",cuisine:["pizza","completo"],languages:["pl","en","it"],brands:["Parmigiano Reggiano","Mozzarella di Bufala"],photos:["https://via.placeholder.com/200x140?text=Nolio+1","https://via.placeholder.com/200x140?text=Nolio+2"],menu:"Pizza Neapolitana AVPN, pasta fresca, antipasti",description:"Pizza napoletana autentica secondo regolamento AVPN, ingredienti importati dall'Italia.",reservation:true,chat:true},
   {id:2,name:"Sorrento Trattoria",city:"Kraków",address:"plac Mariacki 8, Kraków",lat:50.0619,lng:19.9394,phone:"+48 12 422 00 00",hours:"Tutti i giorni 12:00 - 23:00",cuisine:["pizza","pesce","completo"],languages:["pl","en","it","de"],brands:["Parmigiano Reggiano","Cirio"],photos:["https://via.placeholder.com/200x140?text=Sorrento"],menu:"Cucina campana, pizza, frutti di mare",description:"Trattoria con cucina campana autentica nel cuore di Kraków.",reservation:true,chat:false},
@@ -115,7 +111,24 @@ const restaurants = [
   {id:5,name:"Trattoria Roma",city:"Wrocław",address:"Rynek 10, Wrocław",lat:51.1100,lng:17.0315,phone:"+48 71 344 00 00",hours:"Tutti i giorni 11:00 - 23:00",cuisine:["pizza","carne","turistico"],languages:["pl","en","it","de"],brands:["Barilla","Mutti"],photos:["https://via.placeholder.com/200x140?text=Roma"],menu:"Pizza, pasta, carni alla griglia",description:"Classica trattoria italiana nel centro di Wrocław.",reservation:true,chat:false},
   {id:6,name:"Gusto Italiano",city:"Gdańsk",address:"Długa 45, Gdańsk",lat:54.3490,lng:18.6530,phone:"+48 58 301 00 00",hours:"Lun-Dom 12:00 - 22:00",cuisine:["pesce","vegetariano","completo"],languages:["pl","en","it","de","ua"],brands:["Parmigiano Reggiano","Olio Extravergine"],photos:["https://via.placeholder.com/200x140?text=Gusto"],menu:"Pesce fresco e cucina italiana del mare",description:"Specialità di mare con prodotti italiani autentici a Gdańsk.",reservation:true,chat:true}
 ];
-let map, markers = [];
+function t(key) { return translations[currentLang][key] || key; }
+function setLang(lang) { currentLang = lang; document.getElementById('currentLang').textContent = lang.toUpperCase(); document.getElementById('langMenu').classList.remove('open'); updateUI(); if (currentRestaurant) showRestaurant(currentRestaurant); }
+function toggleLangMenu() { document.getElementById('langMenu').classList.toggle('open'); }
+function updateUI() {
+  document.getElementById('search').placeholder = t('search');
+  document.getElementById('filterBtnText').textContent = t('filters');
+  document.getElementById('filterTitle').textContent = t('filterTitle');
+  document.getElementById('cuisineTitle').textContent = t('cuisineTitle');
+  document.getElementById('langTitle').textContent = t('langTitle');
+  document.getElementById('brandTitle').textContent = t('brandTitle');
+  document.getElementById('applyBtn').textContent = t('apply');
+  const cuisineContainer = document.getElementById('cuisineFilters');
+  cuisineContainer.innerHTML = Object.keys(translations.it.cuisine).map(k => `<input type="checkbox" id="c-${k}"><label for="c-${k}">${translations[currentLang].cuisine[k]}</label>`).join('');
+  const langContainer = document.getElementById('langFilters');
+  langContainer.innerHTML = Object.keys(translations.it.langs).map(k => `<input type="checkbox" id="l-${k}"><label for="l-${k}">${translations[currentLang].langs[k]}</label>`).join('');
+  const brandContainer = document.getElementById('brandFilters');
+  brandContainer.innerHTML = Object.keys(translations.it.brands).map(k => `<input type="checkbox" id="b-${k}"><label for="b-${k}">${translations[currentLang].brands[k]}</label>`).join('');
+}
 function initMap() {
   map = L.map('map').setView([52.0, 19.0], 6);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap'}).addTo(map);
@@ -133,6 +146,7 @@ function initMap() {
   });
 }
 function showRestaurant(r) {
+  currentRestaurant = r;
   const sheet = document.getElementById('bottomSheet');
   const content = document.getElementById('sheetContent');
   content.innerHTML = `
@@ -141,28 +155,33 @@ function showRestaurant(r) {
     <div class="info-row"><i class="fas fa-map-marker-alt"></i> ${r.address}</div>
     <div class="info-row"><i class="fas fa-phone"></i> ${r.phone}</div>
     <div class="info-row"><i class="fas fa-clock"></i> ${r.hours}</div>
-    <div class="badges">${r.cuisine.map(c => `<span class="badge">${c}</span>`).join('')}${r.languages.map(l => `<span class="badge">${l.toUpperCase()}</span>`).join('')}${r.brands.map(b => `<span class="badge brand">${b}</span>`).join('')}</div>
+    <div class="badges">
+      ${r.cuisine.map(c => `<span class="badge">${translations[currentLang].cuisine[c] || c}</span>`).join('')}
+      ${r.languages.map(l => `<span class="badge">${l.toUpperCase()}</span>`).join('')}
+      ${r.brands.map(b => `<span class="badge brand">${b}</span>`).join('')}
+    </div>
     <p style="margin:10px 0;color:#555;">${r.description}</p>
     <div class="info-row"><i class="fas fa-utensils"></i> ${r.menu}</div>
     <div class="actions">
-      <button class="action-btn" onclick="directions(${r.lat}, ${r.lng})"><i class="fas fa-directions"></i>Indicazioni</button>
-      <button class="action-btn" onclick="call('${r.phone}')"><i class="fas fa-phone"></i>Chiama</button>
-      ${r.chat ? `<button class="action-btn" onclick="chat('${r.name}')"><i class="fas fa-comment"></i>Chat</button>` : ''}
-      ${r.reservation ? `<button class="action-btn primary" onclick="reserve('${r.name}')"><i class="fas fa-calendar-check"></i>Prenota</button>` : ''}
+      <button class="action-btn" onclick="directions(${r.lat}, ${r.lng})"><i class="fas fa-directions"></i>${t('directions')}</button>
+      <button class="action-btn" onclick="call('${r.phone}')"><i class="fas fa-phone"></i>${t('call')}</button>
+      ${r.chat ? `<button class="action-btn" onclick="chat('${r.name}')"><i class="fas fa-comment"></i>${t('chat')}</button>` : ''}
+      ${r.reservation ? `<button class="action-btn primary" onclick="reserve('${r.name}')"><i class="fas fa-calendar-check"></i>${t('reserve')}</button>` : ''}
     </div>
   `;
   sheet.classList.add('open');
   map.setView([r.lat, r.lng], 14);
 }
-function directions(lat, lng) { showToast('Apertura indicazioni stradali...'); window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank'); }
-function call(phone) { showToast('Chiamata a ' + phone); window.location.href = 'tel:' + phone; }
-function chat(name) { showToast('Apertura chat con ' + name + ' (funzione simulata)'); }
-function reserve(name) { showToast('Apertura prenotazione tavolo per ' + name); }
+function directions(lat, lng) { showToast(t('toastDirections')); window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank'); }
+function call(phone) { showToast(t('toastCall') + phone); window.location.href = 'tel:' + phone; }
+function chat(name) { showToast(t('toastChat') + name + ' (demo)'); }
+function reserve(name) { showToast(t('toastReserve') + name); }
 function openFilters() { document.getElementById('filterModal').classList.add('open'); }
-function applyFilters() { showToast('Filtri applicati (demo)'); document.getElementById('filterModal').classList.remove('open'); }
-function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+function applyFilters() { showToast(t('toastFilters')); document.getElementById('filterModal').classList.remove('open'); }
+function showToast(msg) { const toast = document.getElementById('toast'); toast.textContent = msg; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2500); }
 document.getElementById('map').addEventListener('click', () => { document.getElementById('bottomSheet').classList.remove('open'); });
 document.getElementById('filterModal').addEventListener('click', (e) => { if (e.target.id === 'filterModal') e.target.classList.remove('open'); });
+updateUI();
 initMap();
 </script>
 </body>
