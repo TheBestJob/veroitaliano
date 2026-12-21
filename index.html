@@ -54,7 +54,7 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 .sheet-handle { width: 40px; height: 5px; background: #ddd; border-radius: 3px; margin: 10px auto; }
 .sheet-content { padding: 0 20px 30px; }
 .photos { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin: 0 -20px; padding-left: 20px; }
-.photos img { height: 140px; width: 200px; object-fit: cover; border-radius: 12px; flex-shrink: 0; background: #eee; }
+.photos figure { flex-shrink: 0; width: 200px; } .photos img { height: 140px; width: 200px; object-fit: cover; border-radius: 12px; background: #eee; display: block; } .photos figcaption { margin-top: 4px; font-size: 0.72rem; color: #777; }
 .restaurant-name { font-size: 1.6rem; font-weight: 700; color: #1a1a1a; margin: 8px 0 4px; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .badge { background: #e8f5e9; color: #1b5e20; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
@@ -145,6 +145,9 @@ const translations = {
     listTitle: "Ristoranti",
     back: "Tutti i locali",
     highlights: "Particolarità",
+    photoDoor: "Ingresso",
+    photoTables: "Tavoli",
+    photoDish: "Piatto",
     noResults: "Nessun locale con questi filtri",
     filters: "Filtri",
     filterTitle: "Filtri",
@@ -171,6 +174,9 @@ const translations = {
     listTitle: "Restaurants",
     back: "All places",
     highlights: "Highlights",
+    photoDoor: "Entrance",
+    photoTables: "Tables",
+    photoDish: "Dish",
     noResults: "No places match these filters",
     filters: "Filters",
     filterTitle: "Filters",
@@ -197,6 +203,9 @@ const translations = {
     listTitle: "Restauracje",
     back: "Wszystkie lokale",
     highlights: "Cechy",
+    photoDoor: "Wejście",
+    photoTables: "Stoliki",
+    photoDish: "Danie",
     noResults: "Brak lokali dla tych filtrów",
     filters: "Filtry",
     filterTitle: "Filtry",
@@ -227,12 +236,12 @@ let query = "";
 const tx = (it, en, pl) => ({ it, en, pl });
 
 const restaurants = [
-  {id:1,name:"Nolio",city:"Kraków",address:"Krakowska 27, 31-062 Kraków",lat:50.04926,lng:19.94294,phone:"+48 12 346 24 49",hours:tx("Mar–Mer 16–22, Gio–Ven 16–23, Sab–Dom 13–23","Tue–Wed 16–22, Thu–Fri 16–23, Sat–Sun 13–23","Wt–Śr 16–22, Czw–Pt 16–23, Sob–Niedz 13–23"),cuisine:["pizza","completo"],languages:["pl","en","it"],brands:["parmigiano","mozzarella_bufala","pasta_fresca"],photos:["https://via.placeholder.com/200x140?text=Nolio+1","https://via.placeholder.com/200x140?text=Nolio+2"],menu:tx("Pizza neapolitana AVPN, pasta fresca, antipasti","AVPN Neapolitan pizza, fresh pasta, antipasti","Pizza neapolitańska AVPN, świeży makaron, antipasti"),description:tx("Pizza napoletana autentica secondo il regolamento AVPN, con ingredienti importati dall'Italia.","Authentic Neapolitan pizza under AVPN rules, with ingredients imported from Italy.","Autentyczna pizza neapolitańska według zasad AVPN, ze składnikami sprowadzanymi z Włoch."),reservation:true,chat:true},
-  {id:2,name:"Sorrento Trattoria",city:"Kraków",address:"plac Mariacki 8, Kraków",lat:50.0619,lng:19.9394,phone:"+48 12 422 00 00",hours:tx("Tutti i giorni 12:00–23:00","Every day 12:00–23:00","Codziennie 12:00–23:00"),cuisine:["pizza","pesce","completo"],languages:["pl","en","it","de"],brands:["parmigiano","cirio"],photos:["https://via.placeholder.com/200x140?text=Sorrento"],menu:tx("Cucina campana, pizza, frutti di mare","Campanian cooking, pizza, seafood","Kuchnia kampanijska, pizza, owoce morza"),description:tx("Trattoria con cucina campana autentica nel cuore di Kraków.","A trattoria with authentic Campanian cooking in the heart of Kraków.","Trattoria z autentyczną kuchnią kampanijską w sercu Krakowa."),reservation:true,chat:false},
-  {id:3,name:"Sant'Antioco",city:"Kraków",address:"Mikołajska 30, Kraków",lat:50.0635,lng:19.9405,phone:"+48 512 738 711",hours:tx("Mar–Dom 12:00–22:00","Tue–Sun 12:00–22:00","Wt–Niedz 12:00–22:00"),cuisine:["carne","pesce","completo","lactose"],languages:["pl","en","it"],brands:["prosciutto","pecorino"],photos:["https://via.placeholder.com/200x140?text=SantAntioco"],menu:tx("Cucina sarda e italiana, pasta fatta a mano","Sardinian and Italian cooking, handmade pasta","Kuchnia sardyńska i włoska, makaron robiony ręcznie"),description:tx("Ristorante di proprietà italiana, cucina sarda e prodotti importati.","Italian-owned restaurant: Sardinian cooking and imported products.","Restauracja włoskich właścicieli: kuchnia sardyńska i produkty z importu."),reservation:true,chat:true},
-  {id:4,name:"Bottega Del Gusto",city:"Warszawa",address:"ul. Jana Kazimierza 23/U5, Warszawa",lat:52.2320,lng:20.9800,phone:"+48 662 465 460",hours:tx("Lun–Sab 8:00–22:00, Dom 9:00–21:00","Mon–Sat 8:00–22:00, Sun 9:00–21:00","Pon–Sob 8:00–22:00, Niedz 9:00–21:00"),cuisine:["completo","vegetariano","pizza"],languages:["pl","en","it","ua"],brands:["barilla","mutti","parmigiano","cirio"],photos:["https://via.placeholder.com/200x140?text=Bottega"],menu:tx("Delikatesy italiane e ristorante con prodotti autentici","Italian deli and restaurant with authentic products","Włoskie delikatesy i restauracja z autentycznymi produktami"),description:tx("Delikatessen e ristorante: i prodotti arrivano direttamente dall'Italia.","Deli and restaurant: the products come straight from Italy.","Delikatesy i restauracja: produkty przyjeżdżają prosto z Włoch."),reservation:true,chat:true},
-  {id:5,name:"Trattoria Roma",city:"Wrocław",address:"Rynek 10, Wrocław",lat:51.1100,lng:17.0315,phone:"+48 71 344 00 00",hours:tx("Tutti i giorni 11:00–23:00","Every day 11:00–23:00","Codziennie 11:00–23:00"),cuisine:["pizza","carne","turistico"],languages:["pl","en","it","de"],brands:["barilla","mutti"],photos:["https://via.placeholder.com/200x140?text=Roma"],menu:tx("Pizza, pasta, carni alla griglia","Pizza, pasta, grilled meat","Pizza, makaron, mięsa z grilla"),description:tx("Classica trattoria italiana nel centro di Wrocław.","A classic Italian trattoria in central Wrocław.","Klasyczna włoska trattoria w centrum Wrocławia."),reservation:true,chat:false},
-  {id:6,name:"Gusto Italiano",city:"Gdańsk",address:"Długa 45, Gdańsk",lat:54.3490,lng:18.6530,phone:"+48 58 301 00 00",hours:tx("Tutti i giorni 12:00–22:00","Every day 12:00–22:00","Codziennie 12:00–22:00"),cuisine:["pesce","vegetariano","completo"],languages:["pl","en","it","de","ua"],brands:["parmigiano","olio"],photos:["https://via.placeholder.com/200x140?text=Gusto"],menu:tx("Pesce fresco e cucina italiana del mare","Fresh fish and Italian seafood cooking","Świeże ryby i włoska kuchnia morska"),description:tx("Specialità di mare con prodotti italiani autentici a Gdańsk.","Seafood specials with authentic Italian products in Gdańsk.","Specjały z morza i autentyczne włoskie produkty w Gdańsku."),reservation:true,chat:true}
+  {id:1,name:"Nolio",city:"Kraków",address:"Krakowska 27, 31-062 Kraków",lat:50.04926,lng:19.94294,phone:"+48 12 346 24 49",hours:tx("Mar–Mer 16–22, Gio–Ven 16–23, Sab–Dom 13–23","Tue–Wed 16–22, Thu–Fri 16–23, Sat–Sun 13–23","Wt–Śr 16–22, Czw–Pt 16–23, Sob–Niedz 13–23"),cuisine:["pizza","completo"],languages:["pl","en","it"],brands:["parmigiano","mozzarella_bufala","pasta_fresca"],photos:["photos/nolio-door.jpg","photos/nolio-tables.jpg","photos/nolio-dish.jpg"],menu:tx("Pizza neapolitana AVPN, pasta fresca, antipasti","AVPN Neapolitan pizza, fresh pasta, antipasti","Pizza neapolitańska AVPN, świeży makaron, antipasti"),description:tx("Pizza napoletana autentica secondo il regolamento AVPN, con ingredienti importati dall'Italia.","Authentic Neapolitan pizza under AVPN rules, with ingredients imported from Italy.","Autentyczna pizza neapolitańska według zasad AVPN, ze składnikami sprowadzanymi z Włoch."),reservation:true,chat:true},
+  {id:2,name:"Sorrento Trattoria",city:"Kraków",address:"plac Mariacki 8, Kraków",lat:50.0619,lng:19.9394,phone:"+48 12 422 00 00",hours:tx("Tutti i giorni 12:00–23:00","Every day 12:00–23:00","Codziennie 12:00–23:00"),cuisine:["pizza","pesce","completo"],languages:["pl","en","it","de"],brands:["parmigiano","cirio"],photos:["photos/sorrento-door.jpg","photos/sorrento-tables.jpg","photos/sorrento-dish.jpg"],menu:tx("Cucina campana, pizza, frutti di mare","Campanian cooking, pizza, seafood","Kuchnia kampanijska, pizza, owoce morza"),description:tx("Trattoria con cucina campana autentica nel cuore di Kraków.","A trattoria with authentic Campanian cooking in the heart of Kraków.","Trattoria z autentyczną kuchnią kampanijską w sercu Krakowa."),reservation:true,chat:false},
+  {id:3,name:"Sant'Antioco",city:"Kraków",address:"Mikołajska 30, Kraków",lat:50.0635,lng:19.9405,phone:"+48 512 738 711",hours:tx("Mar–Dom 12:00–22:00","Tue–Sun 12:00–22:00","Wt–Niedz 12:00–22:00"),cuisine:["carne","pesce","completo","lactose"],languages:["pl","en","it"],brands:["prosciutto","pecorino"],photos:["photos/santi-door.jpg","photos/santi-tables.jpg","photos/santi-dish.jpg"],menu:tx("Cucina sarda e italiana, pasta fatta a mano","Sardinian and Italian cooking, handmade pasta","Kuchnia sardyńska i włoska, makaron robiony ręcznie"),description:tx("Ristorante di proprietà italiana, cucina sarda e prodotti importati.","Italian-owned restaurant: Sardinian cooking and imported products.","Restauracja włoskich właścicieli: kuchnia sardyńska i produkty z importu."),reservation:true,chat:true},
+  {id:4,name:"Bottega Del Gusto",city:"Warszawa",address:"ul. Jana Kazimierza 23/U5, Warszawa",lat:52.2320,lng:20.9800,phone:"+48 662 465 460",hours:tx("Lun–Sab 8:00–22:00, Dom 9:00–21:00","Mon–Sat 8:00–22:00, Sun 9:00–21:00","Pon–Sob 8:00–22:00, Niedz 9:00–21:00"),cuisine:["completo","vegetariano","pizza"],languages:["pl","en","it","ua"],brands:["barilla","mutti","parmigiano","cirio"],photos:["photos/bottega-door.jpg","photos/bottega-tables.jpg","photos/bottega-dish.jpg"],menu:tx("Delikatesy italiane e ristorante con prodotti autentici","Italian deli and restaurant with authentic products","Włoskie delikatesy i restauracja z autentycznymi produktami"),description:tx("Delikatessen e ristorante: i prodotti arrivano direttamente dall'Italia.","Deli and restaurant: the products come straight from Italy.","Delikatesy i restauracja: produkty przyjeżdżają prosto z Włoch."),reservation:true,chat:true},
+  {id:5,name:"Trattoria Roma",city:"Wrocław",address:"Rynek 10, Wrocław",lat:51.1100,lng:17.0315,phone:"+48 71 344 00 00",hours:tx("Tutti i giorni 11:00–23:00","Every day 11:00–23:00","Codziennie 11:00–23:00"),cuisine:["pizza","carne","turistico"],languages:["pl","en","it","de"],brands:["barilla","mutti"],photos:["photos/roma-door.jpg","photos/roma-tables.jpg","photos/roma-dish.jpg"],menu:tx("Pizza, pasta, carni alla griglia","Pizza, pasta, grilled meat","Pizza, makaron, mięsa z grilla"),description:tx("Classica trattoria italiana nel centro di Wrocław.","A classic Italian trattoria in central Wrocław.","Klasyczna włoska trattoria w centrum Wrocławia."),reservation:true,chat:false},
+  {id:6,name:"Gusto Italiano",city:"Gdańsk",address:"Długa 45, Gdańsk",lat:54.3490,lng:18.6530,phone:"+48 58 301 00 00",hours:tx("Tutti i giorni 12:00–22:00","Every day 12:00–22:00","Codziennie 12:00–22:00"),cuisine:["pesce","vegetariano","completo"],languages:["pl","en","it","de","ua"],brands:["parmigiano","olio"],photos:["photos/gusto-door.jpg","photos/gusto-tables.jpg","photos/gusto-dish.jpg"],menu:tx("Pesce fresco e cucina italiana del mare","Fresh fish and Italian seafood cooking","Świeże ryby i włoska kuchnia morska"),description:tx("Specialità di mare con prodotti italiani autentici a Gdańsk.","Seafood specials with authentic Italian products in Gdańsk.","Specjały z morza i autentyczne włoskie produkty w Gdańsku."),reservation:true,chat:true}
 ];
 
 function t(key) { return translations[currentLang][key] || key; }
@@ -271,7 +280,7 @@ function cardActions(r) {
 }
 function detailHtml(r) {
   return '<button type="button" class="back-btn" onclick="clearSelection()">← ' + t("back") + "</button>" +
-    '<div class="photos">' + r.photos.map((p) => '<img src="' + p + '" alt="' + r.name + '">').join("") + "</div>" +
+    '<div class="photos">' + r.photos.map((p, i) => { const label = [t("photoDoor"), t("photoTables"), t("photoDish")][i] || ""; return '<figure><img src="' + p + '" alt="' + r.name + (label ? ", " + label : "") + '">' + (label ? "<figcaption>" + label + "</figcaption>" : "") + "</figure>"; }).join("") + "</div>" +
     '<h2 class="restaurant-name">' + r.name + "</h2>" +
     '<div class="info-row"><i class="fas fa-map-marker-alt"></i> ' + r.address + "</div>" +
     '<div class="info-row"><i class="fas fa-phone"></i> ' + r.phone + "</div>" +
