@@ -67,6 +67,19 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 .action-btn.primary { background: #CE2B37; color: white; }
 .action-btn.primary i { color: white; }
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: none; align-items: flex-end; justify-content: center; }
+.modal.book-modal { align-items: flex-end; }
+@media (min-width: 801px) { .modal.book-modal { align-items: center; } }
+.book-modal .modal-content { max-width: 440px; border-radius: 20px; margin: 16px; }
+.book-label { font-size: 0.82rem; font-weight: 700; margin: 14px 0 8px; color: #333; }
+.choice-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.choice { border: 1px solid #e6e6e6; background: #f7f7f7; border-radius: 12px; padding: 8px 10px; cursor: pointer; font-size: 0.82rem; white-space: nowrap; }
+.choice.on { background: #009246; color: #fff; border-color: #009246; }
+.choice:disabled { opacity: 0.4; cursor: not-allowed; text-decoration: line-through; }
+.slot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.people-row { display: flex; align-items: center; gap: 14px; }
+.people-row button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid #ddd; background: #fff; font-size: 1.3rem; cursor: pointer; }
+.people-row strong { font-size: 1.3rem; min-width: 1.2rem; text-align: center; }
+.book-note { color: #777; font-size: 0.82rem; margin-top: 10px; }
 .modal.open { display: flex; }
 .modal-content { background: white; width: 100%; max-width: 500px; border-radius: 20px 20px 0 0; padding: 20px; max-height: 80vh; overflow-y: auto; }
 .modal h2 { margin-bottom: 16px; color: #009246; }
@@ -133,6 +146,10 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
   </div>
 </div>
 
+<div class="modal book-modal" id="bookModal" onclick="if (event.target.id === 'bookModal') closeBook()">
+  <div class="modal-content" id="bookBody"></div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -159,6 +176,19 @@ const translations = {
     call: "Chiama",
     chat: "Chat",
     reserve: "Prenota",
+    bookTitle: "Prenota un tavolo",
+    bookDate: "Data",
+    bookPeople: "Persone",
+    bookSlots: "Orari liberi",
+    bookTable: "tavolo",
+    bookTables: "tavoli",
+    bookFull: "Completo",
+    bookClosed: "Chiuso in questo giorno",
+    bookConfirm: "Conferma il tavolo",
+    bookNeed: "Scegli un orario libero",
+    bookDone: "Tavolo segnato",
+    bookDoneBody: "Simulazione per {n} persone · {day} · {time}. Nessun locale riceve questa richiesta.",
+    bookClose: "Chiudi",
     toastDirections: "Apertura indicazioni stradali...",
     toastCall: "Chiamata a ",
     toastChat: "Apertura chat con ",
@@ -188,6 +218,19 @@ const translations = {
     call: "Call",
     chat: "Chat",
     reserve: "Book",
+    bookTitle: "Book a table",
+    bookDate: "Date",
+    bookPeople: "People",
+    bookSlots: "Free times",
+    bookTable: "table",
+    bookTables: "tables",
+    bookFull: "Full",
+    bookClosed: "Closed that day",
+    bookConfirm: "Confirm the table",
+    bookNeed: "Pick a free time",
+    bookDone: "Table noted",
+    bookDoneBody: "Simulation for {n} people · {day} · {time}. No venue receives this request.",
+    bookClose: "Close",
     toastDirections: "Opening directions...",
     toastCall: "Calling ",
     toastChat: "Opening chat with ",
@@ -217,6 +260,19 @@ const translations = {
     call: "Zadzwoń",
     chat: "Czat",
     reserve: "Rezerwuj",
+    bookTitle: "Rezerwacja stolika",
+    bookDate: "Data",
+    bookPeople: "Osoby",
+    bookSlots: "Wolne godziny",
+    bookTable: "stolik",
+    bookTables: "stoliki",
+    bookFull: "Brak miejsc",
+    bookClosed: "Tego dnia zamknięte",
+    bookConfirm: "Potwierdź stolik",
+    bookNeed: "Wybierz wolną godzinę",
+    bookDone: "Stolik zapisany",
+    bookDoneBody: "Symulacja dla {n} osób · {day} · {time}. Żaden lokal nie dostaje tej prośby.",
+    bookClose: "Zamknij",
     toastDirections: "Otwieranie wskazówek...",
     toastCall: "Dzwonienie do ",
     toastChat: "Otwieranie czatu z ",
@@ -235,6 +291,15 @@ let currentLang = translations[savedLang] ? savedLang : (translations[browserLan
 let map, markers = [];
 let currentRestaurant = null;
 let query = "";
+let book = { id: null, date: "", people: 2, time: "", done: false };
+const SERVICE = {
+  1: [[13, 23], null, [16, 22], [16, 22], [16, 23], [16, 23], [13, 23]],
+  2: [[12, 23], [12, 23], [12, 23], [12, 23], [12, 23], [12, 23], [12, 23]],
+  3: [[12, 22], null, [12, 22], [12, 22], [12, 22], [12, 22], [12, 22]],
+  4: [[9, 21], [8, 22], [8, 22], [8, 22], [8, 22], [8, 22], [8, 22]],
+  5: [[11, 23], [11, 23], [11, 23], [11, 23], [11, 23], [11, 23], [11, 23]],
+  6: [[12, 22], [12, 22], [12, 22], [12, 22], [12, 22], [12, 22], [12, 22]]
+};
 const tx = (it, en, pl) => ({ it, en, pl });
 
 const restaurants = [
@@ -360,6 +425,7 @@ function updateUI() {
   document.getElementById("langFilters").innerHTML = Object.keys(translations.it.langs).map((k) => '<input type="checkbox" id="l-' + k + '"><label for="l-' + k + '">' + translations[currentLang].langs[k] + "</label>").join("");
   document.getElementById("brandFilters").innerHTML = Object.keys(translations.it.brands).map((k) => '<input type="checkbox" id="b-' + k + '"><label for="b-' + k + '">' + translations[currentLang].brands[k] + "</label>").join("");
   renderSidebar();
+  if (document.getElementById("bookModal").classList.contains("open")) renderBook();
   if (currentRestaurant && window.matchMedia("(max-width: 800px)").matches) {
     document.getElementById("sheetContent").innerHTML = detailHtml(currentRestaurant);
   }
@@ -395,7 +461,105 @@ function directions(lat, lng) { showToast(t("toastDirections")); window.open("ht
 function call(phone) { showToast(t("toastCall") + phone); window.location.href = "tel:" + phone; }
 function byId(id) { return restaurants.find((item) => item.id === id); }
 function chat(id) { const r = byId(id); showToast(t("toastChat") + (r ? r.name : "") + " (demo)"); }
-function reserve(id) { const r = byId(id); showToast(t("toastReserve") + (r ? r.name : "")); }
+function isoDate(d) {
+  const z = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate());
+}
+function upcomingDays(n) {
+  const start = new Date();
+  start.setHours(12, 0, 0, 0);
+  return Array.from({ length: n }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, 12));
+}
+function slotHash(text) {
+  let h = 0;
+  for (let i = 0; i < text.length; i++) h = (h * 33 + text.charCodeAt(i)) >>> 0;
+  return h;
+}
+function serviceWindow(id, date) {
+  const table = SERVICE[id] || SERVICE[2];
+  return table[date.getDay()];
+}
+function slotTimes(id, date) {
+  const window = serviceWindow(id, date);
+  if (!window) return [];
+  const times = [];
+  let minutes = window[0] * 60;
+  const last = (window[1] - 1) * 60;
+  while (minutes <= last) {
+    const hh = String(Math.floor(minutes / 60)).padStart(2, "0");
+    const mm = String(minutes % 60).padStart(2, "0");
+    times.push(hh + ":" + mm);
+    minutes += 30;
+  }
+  return times;
+}
+function tablesLeft(id, date, time, people) {
+  const h = slotHash(id + "|" + date + "|" + time);
+  if (people >= 7 && h % 2 === 0) return 0;
+  if (people >= 5 && h % 4 === 0) return 0;
+  if (h % 5 === 0) return 0;
+  return 1 + (h % 3);
+}
+function dayLabel(date) {
+  const locale = currentLang === "pl" ? "pl-PL" : currentLang === "en" ? "en-GB" : "it-IT";
+  return date.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
+}
+function renderBook() {
+  const r = byId(book.id);
+  const body = document.getElementById("bookBody");
+  if (!r || !body) return;
+  if (book.done) {
+    const day = dayLabel(new Date(book.date + "T12:00:00"));
+    body.innerHTML = '<h2>' + t("bookDone") + '</h2><p>' + r.name + '</p><p class="book-note">' + t("bookDoneBody").replace("{n}", book.people).replace("{day}", day).replace("{time}", book.time) + '</p><button class="apply-btn" type="button" onclick="closeBook()">' + t("bookClose") + "</button>";
+    return;
+  }
+  const days = upcomingDays(10);
+  const selected = new Date(book.date + "T12:00:00");
+  const times = slotTimes(r.id, selected);
+  const dayButtons = days.map((d) => {
+    const iso = isoDate(d);
+    return '<button type="button" class="choice' + (iso === book.date ? " on" : "") + '" onclick="pickBookDate(\'' + iso + '\')">' + dayLabel(d) + "</button>";
+  }).join("");
+  const slots = times.length ? '<div class="slot-grid">' + times.map((time) => {
+    const left = tablesLeft(r.id, book.date, time, book.people);
+    const label = left ? time + " · " + left + " " + (left === 1 ? t("bookTable") : t("bookTables")) : time + " · " + t("bookFull");
+    return '<button type="button" class="choice' + (book.time === time ? " on" : "") + '" ' + (left ? "" : "disabled") + ' onclick="pickBookTime(\'' + time + '\')">' + label + "</button>";
+  }).join("") + "</div>" : '<p class="book-note">' + t("bookClosed") + "</p>";
+  body.innerHTML = '<h2>' + t("bookTitle") + '</h2><p>' + r.name + '</p>' +
+    '<p class="book-label">' + t("bookDate") + '</p><div class="choice-row">' + dayButtons + "</div>" +
+    '<p class="book-label">' + t("bookPeople") + '</p><div class="people-row"><button type="button" onclick="setBookPeople(' + (book.people - 1) + ')" aria-label="-">−</button><strong>' + book.people + '</strong><button type="button" onclick="setBookPeople(' + (book.people + 1) + ')" aria-label="+">+</button></div>' +
+    '<p class="book-label">' + t("bookSlots") + "</p>" + slots +
+    '<button class="apply-btn" type="button" onclick="confirmBook()">' + t("bookConfirm") + "</button>" +
+    '<p class="book-note">' + t("bookDoneBody").split(". ").slice(1).join(". ") + "</p>";
+}
+function pickBookDate(iso) {
+  book.date = iso;
+  book.time = "";
+  renderBook();
+}
+function pickBookTime(time) { book.time = time; renderBook(); }
+function setBookPeople(n) {
+  book.people = Math.max(1, Math.min(8, n));
+  if (book.time && tablesLeft(book.id, book.date, book.time, book.people) === 0) book.time = "";
+  renderBook();
+}
+function confirmBook() {
+  if (!book.time) { showToast(t("bookNeed")); return; }
+  book.done = true;
+  renderBook();
+}
+function reserve(id) {
+  const r = byId(id);
+  if (!r) return;
+  book.id = id;
+  book.people = 2;
+  book.time = "";
+  book.done = false;
+  book.date = isoDate(upcomingDays(1)[0]);
+  document.getElementById("bookModal").classList.add("open");
+  renderBook();
+}
+function closeBook() { document.getElementById("bookModal").classList.remove("open"); }
 function openFilters() { document.getElementById("filterModal").classList.add("open"); }
 function applyFilters() {
   currentRestaurant = null;
