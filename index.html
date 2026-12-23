@@ -29,6 +29,14 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 .place-top { display: flex; gap: 10px; }
 .place-top img { width: 84px; height: 72px; object-fit: cover; border-radius: 12px; background: #eee; flex-shrink: 0; }
 .place-name { font-weight: 700; color: #1a1a1a; }
+.rating { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.star-wrap { position: relative; display: inline-block; font-size: 0.95rem; line-height: 1; letter-spacing: 1px; }
+.star-bg { color: #e0e0e0; }
+.star-fg { position: absolute; left: 0; top: 0; overflow: hidden; white-space: nowrap; color: #f4b400; }
+.src { font-size: 0.72rem; font-weight: 700; color: #1a73e8; }
+.src.tp { color: #00b67a; }
+.review { border-top: 1px solid #eee; padding: 8px 0; }
+.review p { font-size: 0.85rem; color: #444; margin-top: 4px; }
 .place-meta { color: #666; font-size: 0.82rem; margin-top: 2px; }
 .place-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .chip { background: #e8f5e9; color: #1b5e20; border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; font-weight: 600; }
@@ -165,6 +173,8 @@ const translations = {
     photoDoor: "Ingresso",
     photoTables: "Tavoli",
     photoDish: "Piatto",
+    reviewsTitle: "Recensioni",
+    reviewNote: "Punteggi e testi di esempio. Non sono le recensioni vere del locale.",
     noResults: "Nessun locale con questi filtri",
     filters: "Filtri",
     filterTitle: "Filtri",
@@ -207,6 +217,8 @@ const translations = {
     photoDoor: "Entrance",
     photoTables: "Tables",
     photoDish: "Dish",
+    reviewsTitle: "Reviews",
+    reviewNote: "Sample scores and texts. These are not the venue’s real reviews.",
     noResults: "No places match these filters",
     filters: "Filters",
     filterTitle: "Filters",
@@ -249,6 +261,8 @@ const translations = {
     photoDoor: "Wejście",
     photoTables: "Stoliki",
     photoDish: "Danie",
+    reviewsTitle: "Opinie",
+    reviewNote: "Przykładowe oceny i teksty. To nie są prawdziwe opinie o lokalu.",
     noResults: "Brak lokali dla tych filtrów",
     filters: "Filtry",
     filterTitle: "Filtry",
@@ -301,6 +315,40 @@ const SERVICE = {
   6: [[12, 22], [12, 22], [12, 22], [12, 22], [12, 22], [12, 22], [12, 22]]
 };
 const tx = (it, en, pl) => ({ it, en, pl });
+const SCORES = {
+  1: { google: [4.6, 312], trustpilot: [4.4, 86] },
+  2: { google: [4.3, 198], trustpilot: [4.1, 42] },
+  3: { google: [4.7, 540], trustpilot: [4.6, 120] },
+  4: { google: [4.5, 267], trustpilot: [4.3, 73] },
+  5: { google: [4.2, 890], trustpilot: [3.9, 55] },
+  6: { google: [4.4, 156], trustpilot: [4.5, 38] }
+};
+const SAMPLE_REVIEWS = {
+  1: [
+    { source: "google", stars: 5, author: "Anna K.", text: tx("La pizza è quella napoletana: bordo alto e pomodoro giusto.", "The pizza is properly Neapolitan: high crust and the right tomato.", "Pizza naprawdę neapolitańska: wysoki brzeg i dobry pomidor.") },
+    { source: "trustpilot", stars: 4, author: "Piotr W.", text: tx("Di sabato si aspetta, ma il forno si sente.", "You wait on Saturday, but you can taste the oven.", "W sobotę się czeka, ale piec czuć w cieście.") }
+  ],
+  2: [
+    { source: "google", stars: 4, author: "Elena R.", text: tx("Spaghetti alle vongole buoni, sala rumorosa.", "Good spaghetti with clams, noisy room.", "Dobre spaghetti alle vongole, głośna sala.") },
+    { source: "trustpilot", stars: 4, author: "Luca M.", text: tx("Porzioni oneste e conto chiaro.", "Fair portions and a clear bill.", "Uczciwe porcje i jasny rachunek.") }
+  ],
+  3: [
+    { source: "google", stars: 5, author: "Marta S.", text: tx("La pasta fatta a mano vale il viaggio.", "The handmade pasta is worth the trip.", "Ręczny makaron wart wyjazdu.") },
+    { source: "trustpilot", stars: 5, author: "Giulia F.", text: tx("Cucina sarda, non un menù generico.", "Sardinian cooking, not a generic menu.", "Kuchnia sardyńska, nie ogólne menu.") }
+  ],
+  4: [
+    { source: "google", stars: 5, author: "Ola N.", text: tx("Mozzarella e scaffali pieni di prodotti italiani.", "Mozzarella and shelves full of Italian products.", "Mozzarella i półki pełne włoskich produktów.") },
+    { source: "trustpilot", stars: 4, author: "Adam T.", text: tx("Buono per l’asporto, il pranzo è più lento.", "Good for takeaway, lunch is slower.", "Dobre na wynos, obiad trwa dłużej.") }
+  ],
+  5: [
+    { source: "google", stars: 4, author: "Kasia B.", text: tx("Classica, in pieno Rynek. La griglia è il piatto giusto.", "A classic, right on the square. The grill is the dish to order.", "Klasyka na rynku. Z grilla warto zamówić.") },
+    { source: "trustpilot", stars: 3, author: "Jan P.", text: tx("Turistico ma corretto. Prenotare la sera.", "Touristy but correct. Book for the evening.", "Turystycznie, ale poprawnie. Wieczorem lepiej rezerwować.") }
+  ],
+  6: [
+    { source: "google", stars: 4, author: "Ewa L.", text: tx("Il pesce è fresco, il limone non copre il sapore.", "The fish is fresh, the lemon does not hide it.", "Ryba świeża, cytryna nie przykrywa smaku.") },
+    { source: "trustpilot", stars: 5, author: "Andrea C.", text: tx("Finalmente un menu di mare che dichiara l’origine.", "At last a seafood menu that states the origin.", "Wreszcie morskie menu, które podaje pochodzenie.") }
+  ]
+};
 
 const restaurants = [
   {id:1,name:"Nolio",city:"Kraków",address:"Krakowska 27, 31-062 Kraków",lat:50.04926,lng:19.94294,phone:"+48 12 346 24 49",hours:tx("Mar–Mer 16–22, Gio–Ven 16–23, Sab–Dom 13–23","Tue–Wed 16–22, Thu–Fri 16–23, Sat–Sun 13–23","Wt–Śr 16–22, Czw–Pt 16–23, Sob–Niedz 13–23"),cuisine:["pizza","completo"],languages:["pl","en","it"],brands:["parmigiano","mozzarella_bufala","pasta_fresca"],photos:["photos/nolio-door.jpg","photos/nolio-tables.jpg","photos/nolio-dish.jpg"],menu:tx("Pizza neapolitana AVPN, pasta fresca, antipasti","AVPN Neapolitan pizza, fresh pasta, antipasti","Pizza neapolitańska AVPN, świeży makaron, antipasti"),description:tx("Pizza napoletana autentica secondo il regolamento AVPN, con ingredienti importati dall'Italia.","Authentic Neapolitan pizza under AVPN rules, with ingredients imported from Italy.","Autentyczna pizza neapolitańska według zasad AVPN, ze składnikami sprowadzanymi z Włoch."),reservation:true,chat:true},
@@ -333,6 +381,18 @@ function visibleRestaurants() {
     return true;
   });
 }
+function starBar(score) {
+  const width = Math.max(0, Math.min(100, (score / 5) * 100));
+  return '<span class="star-wrap" aria-hidden="true"><span class="star-bg">★★★★★</span><span class="star-fg" style="width:' + width + '%">★★★★★</span></span>';
+}
+function scoreLine(label, pair, extra) {
+  return '<div class="rating">' + starBar(pair[0]) + "<strong>" + pair[0].toFixed(1) + "</strong><span class=\"place-meta\">(" + pair[1] + ")</span><span class=\"src" + (extra || "") + "\">" + label + "</span></div>";
+}
+function reviewsHtml(r) {
+  const scores = SCORES[r.id];
+  const quotes = (SAMPLE_REVIEWS[r.id] || []).map((item) => '<div class="review"><div class="rating">' + starBar(item.stars) + "<strong>" + item.author + "</strong><span class=\"src" + (item.source === "trustpilot" ? " tp" : "") + "\">" + (item.source === "trustpilot" ? "Trustpilot" : "Google") + "</span></div><p>" + loc(item.text) + "</p></div>").join("");
+  return '<p class="book-label">' + t("reviewsTitle") + "</p>" + scoreLine("Google", scores.google, "") + scoreLine("Trustpilot", scores.trustpilot, " tp") + quotes + '<p class="book-note">' + t("reviewNote") + "</p>";
+}
 function chips(r) {
   return '<div class="place-chips">' + r.cuisine.map((c) => '<span class="chip">' + (translations[currentLang].cuisine[c] || c) + "</span>").join("") + r.brands.map((b) => '<span class="chip brand">' + brandName(b) + "</span>").join("") + "</div>";
 }
@@ -349,6 +409,7 @@ function detailHtml(r) {
   return '<button type="button" class="back-btn" onclick="clearSelection()">← ' + t("back") + "</button>" +
     '<div class="photos">' + r.photos.map((p, i) => { const label = [t("photoDoor"), t("photoTables"), t("photoDish")][i] || ""; return '<figure><img src="' + p + '" alt="' + r.name + (label ? ", " + label : "") + '">' + (label ? "<figcaption>" + label + "</figcaption>" : "") + "</figure>"; }).join("") + "</div>" +
     '<h2 class="restaurant-name">' + r.name + "</h2>" +
+    reviewsHtml(r) +
     '<div class="info-row"><i class="fas fa-map-marker-alt"></i> ' + r.address + "</div>" +
     '<div class="info-row"><i class="fas fa-phone"></i> ' + r.phone + "</div>" +
     '<div class="info-row"><i class="fas fa-clock"></i> ' + loc(r.hours) + "</div>" +
@@ -373,7 +434,7 @@ function renderSidebar() {
   }
   side.innerHTML = '<div class="side-head"><h2>' + t("listTitle") + "</h2><p>" + list.length + "</p></div>" +
     (list.length ? list.map((r) => '<div class="place-card" onclick="showRestaurantById(' + r.id + ')">' +
-      '<div class="place-top"><img src="' + r.photos[0] + '" alt=""><div><div class="place-name">' + r.name + '</div><div class="place-meta">' + r.city + '</div><div class="place-meta">' + loc(r.hours) + "</div></div></div>" +
+      '<div class="place-top"><img src="' + r.photos[0] + '" alt=""><div><div class="place-name">' + r.name + '</div>' + scoreLine("Google", SCORES[r.id].google, "") + '<div class="place-meta">' + r.city + '</div><div class="place-meta">' + loc(r.hours) + "</div></div></div>" +
       '<p class="place-meta" style="margin-top:8px">' + t("highlights") + "</p>" +
       chips(r) +
       '<p class="place-meta" style="margin-top:6px">' + loc(r.description) + "</p>" +
