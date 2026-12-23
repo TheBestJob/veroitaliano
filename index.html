@@ -127,7 +127,7 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
   <div class="search-bar">
     <input type="text" id="search" placeholder="">
   </div>
-  <button class="list-btn" onclick="toggleList()"><i class="fas fa-bars"></i> <span id="listBtnText">Elenco</span></button>
+  <button class="list-btn" onclick="toggleList()"><i class="fas fa-bars"></i> <span id="listBtnText">Show the list</span></button>
   <button class="filter-btn" onclick="openFilters()"><i class="fas fa-sliders-h"></i> <span id="filterBtnText">Filtri</span></button>
   <button class="lang-btn" onclick="toggleLangMenu()"><i class="fas fa-globe"></i> <span id="currentLang">IT</span></button>
 </div>
@@ -140,7 +140,7 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 
 <div class="app">
   <aside class="sidebar" id="sidebar"></aside>
-  <button type="button" class="edge-toggle" id="edgeToggle" onclick="toggleList()" aria-label="Apri elenco"><i class="fas fa-chevron-right"></i></button>
+  <button type="button" class="edge-toggle" id="edgeToggle" onclick="toggleList()" aria-label="Show the list"><i class="fas fa-chevron-right"></i></button>
   <div id="map"></div>
   <div class="h-rail" id="hRail"></div>
 </div>
@@ -181,9 +181,9 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 const translations = {
   it: {
     search: "Cerca ristorante, città o piatto...",
-    list: "Elenco",
+    list: "Mostra l'elenco",
     listTitle: "Ristoranti",
-    showList: "Apri elenco",
+    showList: "Mostra l'elenco",
     hideList: "Mostra la mappa",
     back: "Tutti i locali",
     highlights: "Particolarità",
@@ -234,9 +234,9 @@ const translations = {
   },
   en: {
     search: "Search restaurant, city or dish...",
-    list: "List",
+    list: "Show the list",
     listTitle: "Restaurants",
-    showList: "Open list",
+    showList: "Show the list",
     hideList: "Show the map",
     back: "All places",
     highlights: "Highlights",
@@ -287,9 +287,9 @@ const translations = {
   },
   pl: {
     search: "Szukaj restauracji, miasta lub dania...",
-    list: "Lista",
+    list: "Pokaż listę",
     listTitle: "Restauracje",
-    showList: "Otwórz listę",
+    showList: "Pokaż listę",
     hideList: "Pokaż mapę",
     back: "Wszystkie lokale",
     highlights: "Cechy",
