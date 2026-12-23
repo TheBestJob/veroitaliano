@@ -28,7 +28,9 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 .place-card.active { background: #f3faf6; box-shadow: inset 4px 0 0 #009246; }
 .place-top { display: flex; gap: 10px; }
 .place-top img { width: 84px; height: 72px; object-fit: cover; border-radius: 12px; background: #eee; flex-shrink: 0; }
-.place-name { font-weight: 700; color: #1a1a1a; }
+.price-band { font-weight: 700; letter-spacing: 0.5px; }
+.tabs { display: flex; gap: 8px; margin: 12px 0; }
+.dish-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 0.92rem; }
 .rating { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
 .star-wrap { position: relative; display: inline-block; font-size: 0.95rem; line-height: 1; letter-spacing: 1px; }
 .star-bg { color: #e0e0e0; }
@@ -173,6 +175,13 @@ const translations = {
     photoDoor: "Ingresso",
     photoTables: "Tavoli",
     photoDish: "Piatto",
+    tabPlace: "Scheda",
+    tabMenu: "Menù",
+    menuBtn: "Menù",
+    priceLow: "Prezzo basso",
+    priceMid: "Prezzo medio",
+    priceHigh: "Prezzo alto",
+    menuNote: "Prezzi di esempio, in złoty.",
     reviewsTitle: "Recensioni",
     reviewNote: "Punteggi e testi di esempio. Non sono le recensioni vere del locale.",
     noResults: "Nessun locale con questi filtri",
@@ -217,6 +226,13 @@ const translations = {
     photoDoor: "Entrance",
     photoTables: "Tables",
     photoDish: "Dish",
+    tabPlace: "Place",
+    tabMenu: "Menu",
+    menuBtn: "Menu",
+    priceLow: "Low price",
+    priceMid: "Medium price",
+    priceHigh: "High price",
+    menuNote: "Sample prices, in złoty.",
     reviewsTitle: "Reviews",
     reviewNote: "Sample scores and texts. These are not the venue’s real reviews.",
     noResults: "No places match these filters",
@@ -261,6 +277,13 @@ const translations = {
     photoDoor: "Wejście",
     photoTables: "Stoliki",
     photoDish: "Danie",
+    tabPlace: "Lokal",
+    tabMenu: "Menu",
+    menuBtn: "Menu",
+    priceLow: "Niska cena",
+    priceMid: "Średnia cena",
+    priceHigh: "Wysoka cena",
+    menuNote: "Przykładowe ceny, w złotych.",
     reviewsTitle: "Opinie",
     reviewNote: "Przykładowe oceny i teksty. To nie są prawdziwe opinie o lokalu.",
     noResults: "Brak lokali dla tych filtrów",
@@ -350,6 +373,53 @@ const SAMPLE_REVIEWS = {
   ]
 };
 
+const PRICE = { 1: 2, 2: 2, 3: 3, 4: 1, 5: 2, 6: 3 };
+const MENUS = {
+  1: [
+    { name: tx("Pizza margherita", "Pizza margherita", "Pizza margherita"), price: 42 },
+    { name: tx("Pizza diavola", "Pizza diavola", "Pizza diavola"), price: 48 },
+    { name: tx("Carbonara", "Carbonara", "Carbonara"), price: 49 },
+    { name: tx("Antipasto della casa", "House antipasto", "Antipasto della casa"), price: 34 },
+    { name: tx("Tiramisù", "Tiramisu", "Tiramisu"), price: 26 }
+  ],
+  2: [
+    { name: tx("Pizza marinara", "Pizza marinara", "Pizza marinara"), price: 36 },
+    { name: tx("Spaghetti alle vongole", "Spaghetti with clams", "Spaghetti alle vongole"), price: 58 },
+    { name: tx("Fritto di paranza", "Fried small fish", "Smażone ryby"), price: 64 },
+    { name: tx("Caprese", "Caprese", "Caprese"), price: 32 },
+    { name: tx("Tiramisù", "Tiramisu", "Tiramisu"), price: 22 }
+  ],
+  3: [
+    { name: tx("Malloreddus al pomodoro", "Malloreddus with tomato", "Malloreddus z pomidorami"), price: 54 },
+    { name: tx("Culurgiones", "Culurgiones", "Culurgiones"), price: 58 },
+    { name: tx("Tonno alla griglia", "Grilled tuna", "Tuńczyk z grilla"), price: 82 },
+    { name: tx("Prosciutto e pecorino", "Ham and pecorino", "Prosciutto i pecorino"), price: 46 },
+    { name: tx("Seadas", "Seadas", "Seadas"), price: 28 }
+  ],
+  4: [
+    { name: tx("Tagliere italiano", "Italian board", "Włoska deska"), price: 46 },
+    { name: tx("Mozzarella e pomodoro", "Mozzarella and tomato", "Mozzarella i pomidor"), price: 34 },
+    { name: tx("Panino del giorno", "Sandwich of the day", "Kanapka dnia"), price: 24 },
+    { name: tx("Lasagne", "Lasagne", "Lasagne"), price: 39 },
+    { name: tx("Caffè", "Coffee", "Kawa"), price: 12 }
+  ],
+  5: [
+    { name: tx("Pizza margherita", "Pizza margherita", "Pizza margherita"), price: 34 },
+    { name: tx("Lasagne al forno", "Baked lasagne", "Lasagne z pieca"), price: 42 },
+    { name: tx("Tagliata", "Sliced steak", "Tagliata"), price: 68 },
+    { name: tx("Pranzo a prezzo fisso", "Set lunch", "Obiad w stałej cenie"), price: 45 },
+    { name: tx("Tiramisù", "Tiramisu", "Tiramisu"), price: 20 }
+  ],
+  6: [
+    { name: tx("Branzino al forno", "Baked sea bass", "Labras z pieca"), price: 84 },
+    { name: tx("Spaghetti alle vongole", "Spaghetti with clams", "Spaghetti alle vongole"), price: 62 },
+    { name: tx("Antipasto di mare", "Seafood antipasto", "Antipasto di mare"), price: 52 },
+    { name: tx("Insalata di finocchi", "Fennel salad", "Sałatka z fenkułu"), price: 28 },
+    { name: tx("Sorbetto al limone", "Lemon sorbet", "Sorbet cytrynowy"), price: 18 }
+  ]
+};
+let sheetTab = "info";
+
 const restaurants = [
   {id:1,name:"Nolio",city:"Kraków",address:"Krakowska 27, 31-062 Kraków",lat:50.04926,lng:19.94294,phone:"+48 12 346 24 49",hours:tx("Mar–Mer 16–22, Gio–Ven 16–23, Sab–Dom 13–23","Tue–Wed 16–22, Thu–Fri 16–23, Sat–Sun 13–23","Wt–Śr 16–22, Czw–Pt 16–23, Sob–Niedz 13–23"),cuisine:["pizza","completo"],languages:["pl","en","it"],brands:["parmigiano","mozzarella_bufala","pasta_fresca"],photos:["photos/nolio-door.jpg","photos/nolio-tables.jpg","photos/nolio-dish.jpg"],menu:tx("Pizza neapolitana AVPN, pasta fresca, antipasti","AVPN Neapolitan pizza, fresh pasta, antipasti","Pizza neapolitańska AVPN, świeży makaron, antipasti"),description:tx("Pizza napoletana autentica secondo il regolamento AVPN, con ingredienti importati dall'Italia.","Authentic Neapolitan pizza under AVPN rules, with ingredients imported from Italy.","Autentyczna pizza neapolitańska według zasad AVPN, ze składnikami sprowadzanymi z Włoch."),reservation:true,chat:true},
   {id:2,name:"Sorrento Trattoria",city:"Kraków",address:"plac Mariacki 8, Kraków",lat:50.0619,lng:19.9394,phone:"+48 12 422 00 00",hours:tx("Tutti i giorni 12:00–23:00","Every day 12:00–23:00","Codziennie 12:00–23:00"),cuisine:["pizza","pesce","completo"],languages:["pl","en","it","de"],brands:["parmigiano","cirio"],photos:["photos/sorrento-door.jpg","photos/sorrento-tables.jpg","photos/sorrento-dish.jpg"],menu:tx("Cucina campana, pizza, frutti di mare","Campanian cooking, pizza, seafood","Kuchnia kampanijska, pizza, owoce morza"),description:tx("Trattoria con cucina campana autentica nel cuore di Kraków.","A trattoria with authentic Campanian cooking in the heart of Kraków.","Trattoria z autentyczną kuchnią kampanijską w sercu Krakowa."),reservation:true,chat:false},
@@ -393,6 +463,24 @@ function reviewsHtml(r) {
   const quotes = (SAMPLE_REVIEWS[r.id] || []).map((item) => '<div class="review"><div class="rating">' + starBar(item.stars) + "<strong>" + item.author + "</strong><span class=\"src" + (item.source === "trustpilot" ? " tp" : "") + "\">" + (item.source === "trustpilot" ? "Trustpilot" : "Google") + "</span></div><p>" + loc(item.text) + "</p></div>").join("");
   return '<p class="book-label">' + t("reviewsTitle") + "</p>" + scoreLine("Google", scores.google, "") + scoreLine("Trustpilot", scores.trustpilot, " tp") + quotes + '<p class="book-note">' + t("reviewNote") + "</p>";
 }
+function priceWord(level) {
+  return level === 1 ? t("priceLow") : level === 2 ? t("priceMid") : t("priceHigh");
+}
+function priceHtml(id) {
+  const level = PRICE[id] || 2;
+  return '<span class="price-band">' + "€".repeat(level) + "</span> " + priceWord(level);
+}
+function menuHtml(r) {
+  const rows = (MENUS[r.id] || []).map((dish) => '<div class="dish-row"><span>' + loc(dish.name) + "</span><strong>" + dish.price + " zł</strong></div>").join("");
+  return rows + '<p class="book-note">' + t("menuNote") + "</p>";
+}
+function setSheetTab(tab) {
+  sheetTab = tab;
+  renderSidebar();
+  if (currentRestaurant && window.matchMedia("(max-width: 800px)").matches) {
+    document.getElementById("sheetContent").innerHTML = detailHtml(currentRestaurant);
+  }
+}
 function chips(r) {
   return '<div class="place-chips">' + r.cuisine.map((c) => '<span class="chip">' + (translations[currentLang].cuisine[c] || c) + "</span>").join("") + r.brands.map((b) => '<span class="chip brand">' + brandName(b) + "</span>").join("") + "</div>";
 }
@@ -403,25 +491,31 @@ function cardActions(r) {
     '<a href="tel:' + r.phone + '" onclick="event.stopPropagation()">' + t("call") + "</a>" +
     (r.chat ? '<button type="button" onclick="event.stopPropagation(); chat(' + r.id + ')">' + t("chat") + "</button>" : "") +
     (r.reservation ? '<button type="button" class="book" onclick="event.stopPropagation(); reserve(' + r.id + ')">' + t("reserve") + "</button>" : "") +
+    '<button type="button" onclick="event.stopPropagation(); openMenu(' + r.id + ')">' + t("menuBtn") + "</button>" +
     "</div>";
 }
 function detailHtml(r) {
   return '<button type="button" class="back-btn" onclick="clearSelection()">← ' + t("back") + "</button>" +
     '<div class="photos">' + r.photos.map((p, i) => { const label = [t("photoDoor"), t("photoTables"), t("photoDish")][i] || ""; return '<figure><img src="' + p + '" alt="' + r.name + (label ? ", " + label : "") + '">' + (label ? "<figcaption>" + label + "</figcaption>" : "") + "</figure>"; }).join("") + "</div>" +
     '<h2 class="restaurant-name">' + r.name + "</h2>" +
-    reviewsHtml(r) +
-    '<div class="info-row"><i class="fas fa-map-marker-alt"></i> ' + r.address + "</div>" +
-    '<div class="info-row"><i class="fas fa-phone"></i> ' + r.phone + "</div>" +
-    '<div class="info-row"><i class="fas fa-clock"></i> ' + loc(r.hours) + "</div>" +
-    '<p class="place-meta">' + t("highlights") + "</p>" +
-    chips(r) +
-    '<p class="lead">' + loc(r.description) + "</p>" +
-    '<div class="info-row"><i class="fas fa-utensils"></i> ' + loc(r.menu) + "</div>" +
+    '<p class="place-meta">' + priceHtml(r.id) + "</p>" +
+    '<div class="tabs"><button type="button" class="choice' + (sheetTab === "menu" ? "" : " on") + '" onclick="setSheetTab(\'info\')">' + t("tabPlace") + '</button><button type="button" class="choice' + (sheetTab === "menu" ? " on" : "") + '" onclick="setSheetTab(\'menu\')">' + t("tabMenu") + "</button></div>" +
+    (sheetTab === "menu"
+      ? menuHtml(r)
+      : reviewsHtml(r) +
+        '<div class="info-row"><i class="fas fa-map-marker-alt"></i> ' + r.address + "</div>" +
+        '<div class="info-row"><i class="fas fa-phone"></i> ' + r.phone + "</div>" +
+        '<div class="info-row"><i class="fas fa-clock"></i> ' + loc(r.hours) + "</div>" +
+        '<p class="place-meta">' + t("highlights") + "</p>" +
+        chips(r) +
+        '<p class="lead">' + loc(r.description) + "</p>" +
+        '<div class="info-row"><i class="fas fa-utensils"></i> ' + loc(r.menu) + "</div>") +
     '<div class="actions">' +
       '<button class="action-btn" onclick="directions(' + r.lat + ", " + r.lng + ')"><i class="fas fa-directions"></i>' + t("directions") + "</button>" +
       '<button class="action-btn" onclick="call(\'' + r.phone + '\')"><i class="fas fa-phone"></i>' + t("call") + "</button>" +
       (r.chat ? '<button class="action-btn" onclick="chat(' + r.id + ')"><i class="fas fa-comment"></i>' + t("chat") + "</button>" : "") +
       (r.reservation ? '<button class="action-btn primary" onclick="reserve(' + r.id + ')"><i class="fas fa-calendar-check"></i>' + t("reserve") + "</button>" : "") +
+      '<button class="action-btn" onclick="setSheetTab(\'menu\')"><i class="fas fa-utensils"></i>' + t("menuBtn") + "</button>" +
     "</div>";
 }
 function renderSidebar() {
@@ -434,7 +528,7 @@ function renderSidebar() {
   }
   side.innerHTML = '<div class="side-head"><h2>' + t("listTitle") + "</h2><p>" + list.length + "</p></div>" +
     (list.length ? list.map((r) => '<div class="place-card" onclick="showRestaurantById(' + r.id + ')">' +
-      '<div class="place-top"><img src="' + r.photos[0] + '" alt=""><div><div class="place-name">' + r.name + '</div>' + scoreLine("Google", SCORES[r.id].google, "") + '<div class="place-meta">' + r.city + '</div><div class="place-meta">' + loc(r.hours) + "</div></div></div>" +
+      '<div class="place-top"><img src="' + r.photos[0] + '" alt=""><div><div class="place-name">' + r.name + '</div>' + scoreLine("Google", SCORES[r.id].google, "") + '<div class="place-meta">' + priceHtml(r.id) + '</div><div class="place-meta">' + r.city + '</div><div class="place-meta">' + loc(r.hours) + "</div></div></div>" +
       '<p class="place-meta" style="margin-top:8px">' + t("highlights") + "</p>" +
       chips(r) +
       '<p class="place-meta" style="margin-top:6px">' + loc(r.description) + "</p>" +
@@ -449,6 +543,10 @@ function syncMarkers() {
     if (on && !map.hasLayer(marker)) marker.addTo(map);
     if (!on && map.hasLayer(marker)) map.removeLayer(marker);
   });
+}
+function openMenu(id) {
+  const found = byId(id);
+  if (found) showRestaurant(found, "menu");
 }
 function showRestaurantById(id) {
   const found = restaurants.find((item) => item.id === id);
@@ -508,8 +606,9 @@ function initMap() {
   });
   setTimeout(() => map.invalidateSize(), 200);
 }
-function showRestaurant(r) {
+function showRestaurant(r, tab) {
   currentRestaurant = r;
+  sheetTab = tab || "info";
   renderSidebar();
   if (window.matchMedia("(max-width: 800px)").matches) {
     document.getElementById("sheetContent").innerHTML = detailHtml(r);
