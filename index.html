@@ -19,7 +19,8 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 .lang-btn { background: #009246; }
 .list-btn { display: none; background: #1a1a1a; }
 .app { position: absolute; top: 68px; left: 0; right: 0; bottom: 0; display: flex; }
-.sidebar { width: 400px; flex-shrink: 0; background: #fff; border-right: 1px solid #e6e6e6; box-shadow: 4px 0 18px rgba(0,0,0,0.06); overflow-y: auto; z-index: 1100; }
+.sidebar { width: 400px; flex-shrink: 0; background: #fff; border-right: 1px solid #e6e6e6; box-shadow: 4px 0 18px rgba(0,0,0,0.06); overflow: auto; z-index: 1100; -webkit-overflow-scrolling: touch; }
+.edge-toggle, .h-rail { display: none; }
 .side-head { position: sticky; top: 0; background: #fff; padding: 14px 16px 10px; border-bottom: 1px solid #eee; z-index: 2; }
 .side-head h2 { font-size: 1.05rem; color: #1a1a1a; }
 .side-head p { color: #777; font-size: 0.82rem; margin-top: 2px; }
@@ -58,8 +59,18 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 @media (max-width: 800px) {
   .list-btn { display: flex; }
   .header h1 { display: none; }
-  .sidebar { position: absolute; top: 0; bottom: 0; left: 0; width: min(100%, 400px); transform: translateX(-105%); transition: transform 0.25s ease; }
+  .sidebar { position: absolute; top: 0; bottom: 0; left: 0; width: min(86vw, 380px); transform: translateX(-105%); transition: transform 0.25s ease; }
   .sidebar.open { transform: none; }
+  .edge-toggle { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; left: 0; z-index: 1150; width: 34px; height: 68px; margin-top: -34px; border: none; border-radius: 0 14px 14px 0; background: #fff; color: #009246; box-shadow: 2px 2px 14px rgba(0,0,0,0.18); font-size: 1rem; cursor: pointer; }
+  .app.list-open .edge-toggle { left: min(86vw, 380px); }
+  .h-rail { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1000; }
+  .h-rail[hidden] { display: none; }
+  .rail-arrow { display: flex; align-items: center; justify-content: center; width: 52px; height: 26px; margin: 0 auto; border: none; border-radius: 12px 12px 0 0; background: #fff; color: #009246; box-shadow: 0 -2px 10px rgba(0,0,0,0.12); cursor: pointer; }
+  .h-scroll { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; padding: 0 12px 14px; }
+  .h-rail.collapsed .h-scroll { display: none; }
+  .h-card { flex: 0 0 240px; scroll-snap-align: start; display: flex; gap: 10px; text-align: left; background: #fff; border: none; border-radius: 16px; padding: 10px; box-shadow: 0 4px 18px rgba(0,0,0,0.16); cursor: pointer; }
+  .h-card img { width: 72px; height: 64px; object-fit: cover; border-radius: 10px; flex-shrink: 0; }
+  .h-card strong { display: block; font-size: 0.92rem; }
 }
 .sheet-handle { width: 40px; height: 5px; background: #ddd; border-radius: 3px; margin: 10px auto; }
 .sheet-content { padding: 0 20px 30px; }
@@ -128,8 +139,10 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; height: 10
 </div>
 
 <div class="app">
-  <aside class="sidebar open" id="sidebar"></aside>
+  <aside class="sidebar" id="sidebar"></aside>
+  <button type="button" class="edge-toggle" id="edgeToggle" onclick="toggleList()" aria-label="Apri elenco"><i class="fas fa-chevron-right"></i></button>
   <div id="map"></div>
+  <div class="h-rail" id="hRail"></div>
 </div>
 
 <div class="bottom-sheet" id="bottomSheet">
@@ -170,6 +183,8 @@ const translations = {
     search: "Cerca ristorante, città o piatto...",
     list: "Elenco",
     listTitle: "Ristoranti",
+    showList: "Apri elenco",
+    hideList: "Mostra la mappa",
     back: "Tutti i locali",
     highlights: "Particolarità",
     photoDoor: "Ingresso",
@@ -221,6 +236,8 @@ const translations = {
     search: "Search restaurant, city or dish...",
     list: "List",
     listTitle: "Restaurants",
+    showList: "Open list",
+    hideList: "Show the map",
     back: "All places",
     highlights: "Highlights",
     photoDoor: "Entrance",
@@ -272,6 +289,8 @@ const translations = {
     search: "Szukaj restauracji, miasta lub dania...",
     list: "Lista",
     listTitle: "Restauracje",
+    showList: "Otwórz listę",
+    hideList: "Pokaż mapę",
     back: "Wszystkie lokale",
     highlights: "Cechy",
     photoDoor: "Wejście",
@@ -524,6 +543,7 @@ function renderSidebar() {
   syncMarkers();
   if (currentRestaurant) {
     side.innerHTML = '<div class="detail">' + detailHtml(currentRestaurant) + "</div>";
+    renderRail(list);
     return;
   }
   side.innerHTML = '<div class="side-head"><h2>' + t("listTitle") + "</h2><p>" + list.length + "</p></div>" +
@@ -534,6 +554,7 @@ function renderSidebar() {
       '<p class="place-meta" style="margin-top:6px">' + loc(r.description) + "</p>" +
       cardActions(r) +
     "</div>").join("") : '<p class="detail">' + t("noResults") + "</p>");
+  renderRail(list);
 }
 function syncMarkers() {
   if (!map) return;
@@ -557,7 +578,39 @@ function clearSelection() {
   document.getElementById("bottomSheet").classList.remove("open");
   renderSidebar();
 }
-function toggleList() { document.getElementById("sidebar").classList.toggle("open"); }
+function toggleList() {
+  if (!window.matchMedia("(max-width: 800px)").matches) return;
+  document.getElementById("sidebar").classList.toggle("open");
+  syncEdge();
+}
+let railCollapsed = false;
+function syncEdge() {
+  const open = document.getElementById("sidebar").classList.contains("open");
+  const mobile = window.matchMedia("(max-width: 800px)").matches;
+  document.querySelector(".app").classList.toggle("list-open", open && mobile);
+  const btn = document.getElementById("edgeToggle");
+  btn.querySelector("i").className = "fas " + (open ? "fa-chevron-left" : "fa-chevron-right");
+  btn.setAttribute("aria-label", t(open ? "hideList" : "showList"));
+  const listLabel = document.getElementById("listBtnText");
+  if (listLabel) listLabel.textContent = mobile && open ? t("hideList") : t("list");
+  const rail = document.getElementById("hRail");
+  if (rail) rail.hidden = !mobile || open || !!currentRestaurant;
+  if (map) setTimeout(() => map.invalidateSize(), 260);
+}
+function renderRail(list) {
+  const rail = document.getElementById("hRail");
+  if (!rail) return;
+  rail.classList.toggle("collapsed", railCollapsed);
+  const icon = railCollapsed ? "fa-chevron-up" : "fa-chevron-down";
+  rail.innerHTML = '<button type="button" class="rail-arrow" onclick="toggleRail()" aria-label="' + t(railCollapsed ? "showList" : "hideList") + '"><i class="fas ' + icon + '" id="railIcon"></i></button><div class="h-scroll">' +
+    (list.length ? list.map((r) => '<button type="button" class="h-card" onclick="showRestaurantById(' + r.id + ')"><img src="' + r.photos[0] + '" alt=""><span><strong>' + r.name + "</strong><span class=\"place-meta\">" + priceHtml(r.id) + " · " + r.city + "</span></span></button>").join("") : '<p class="h-card">' + t("noResults") + "</p>") +
+    "</div>";
+  syncEdge();
+}
+function toggleRail() {
+  railCollapsed = !railCollapsed;
+  renderRail(visibleRestaurants());
+}
 function setLang(lang) {
   if (!translations[lang]) return;
   currentLang = lang;
@@ -609,12 +662,12 @@ function initMap() {
 function showRestaurant(r, tab) {
   currentRestaurant = r;
   sheetTab = tab || "info";
-  renderSidebar();
   if (window.matchMedia("(max-width: 800px)").matches) {
+    document.getElementById("sidebar").classList.remove("open");
     document.getElementById("sheetContent").innerHTML = detailHtml(r);
     document.getElementById("bottomSheet").classList.add("open");
-    document.getElementById("sidebar").classList.remove("open");
   }
+  renderSidebar();
   if (map) map.setView([r.lat, r.lng], 14);
 }
 function directions(lat, lng) { showToast(t("toastDirections")); window.open("https://www.google.com/maps/dir/?api=1&destination=" + lat + "," + lng, "_blank"); }
@@ -740,6 +793,44 @@ document.getElementById("search").addEventListener("input", (event) => {
   renderSidebar();
 });
 document.getElementById("filterModal").addEventListener("click", (e) => { if (e.target.id === "filterModal") e.target.classList.remove("open"); });
+(function bindDrawerSwipe() {
+  const side = document.getElementById("sidebar");
+  const app = document.querySelector(".app");
+  let fromList = false;
+  let fromEdge = false;
+  let startX = 0;
+  let startY = 0;
+  side.addEventListener("touchstart", (e) => {
+    const touch = e.touches[0];
+    startX = touch.clientX;
+    startY = touch.clientY;
+    fromList = true;
+  }, { passive: true });
+  side.addEventListener("touchend", (e) => {
+    if (!fromList) return;
+    fromList = false;
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - startX;
+    const dy = touch.clientY - startY;
+    if (dx < -50 && Math.abs(dx) > Math.abs(dy) && side.classList.contains("open")) toggleList();
+  });
+  app.addEventListener("touchstart", (e) => {
+    if (side.classList.contains("open")) return;
+    const touch = e.touches[0];
+    if (touch.clientX > 28) return;
+    startX = touch.clientX;
+    startY = touch.clientY;
+    fromEdge = true;
+  }, { passive: true });
+  app.addEventListener("touchend", (e) => {
+    if (!fromEdge) return;
+    fromEdge = false;
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - startX;
+    const dy = touch.clientY - startY;
+    if (dx > 50 && Math.abs(dx) > Math.abs(dy)) toggleList();
+  });
+})();
 document.documentElement.lang = currentLang;
 updateUI();
 initMap();
